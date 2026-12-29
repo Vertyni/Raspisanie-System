@@ -1,0 +1,8 @@
+Pillow
+vkbottle
+pymupdf
+aiohttp
+aiofiles
+python-dotenv
+cryptography
+apscheduler

@@ -1,0 +1,69 @@
+services:
+  db:
+    image: mysql:9.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_BASE}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./db:/var/lib/mysql
+    networks:
+      - raspisanie-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$DB_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+  
+  downloader:
+    build:
+      context: .
+      dockerfile: downloader/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1024m
+    cpus: "2.0"
+    pids_limit: 400
+    volumes:
+      - ./files:/app/files
+    networks:
+      - raspisanie-network
+    depends_on:
+      db:
+        condition: service_healthy
+  
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: telegram-bot/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 200
+    volumes:
+      - ./files:/app/files
+    networks:
+      - raspisanie-network
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  files:
+networks:
+  raspisanie-network:
+    driver: bridge
